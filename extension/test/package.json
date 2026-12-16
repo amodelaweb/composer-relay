@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Tests for the Composer sign-in extension",
+  "scripts": {
+    "test": "node --test capture.test.js e2e.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

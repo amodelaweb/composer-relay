@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="composer-signin" content="relay">
+<title>Sign in to {{PLUGIN}}</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; color: #1d1d1f; }
+  h1 { font-size: 1.4rem; }
+  ol { padding-left: 1.2rem; }
+  li { margin: .6rem 0; }
+  button { font: inherit; padding: .55rem 1.2rem; border: 0; border-radius: .5rem; background: #1d6f42; color: #fff; cursor: pointer; }
+  button:disabled { background: #9bb8a6; cursor: default; }
+  #status { margin-top: 1rem; min-height: 1.5rem; }
+  .err { color: #b3261e; }
+  .ok { color: #1d6f42; }
+  #missing { display: none; background: #fff4e5; padding: .8rem 1rem; border-radius: .5rem; }
+</style>
+</head>
+<body>
+<h1>Sign in to {{PLUGIN}}</h1>
+<ol>
+  <li>Open <a href="{{START}}" target="_blank" rel="noopener">{{START}}</a> in this browser and sign in as you usually do. Already signed in? Open it anyway, so the site talks to its servers once.</li>
+  <li>Come back to this tab and press <b>Send</b>. The Composer sign-in extension reads only what this server's plugin names, and asks you before it sends anything.</li>
+</ol>
+<p id="missing">This needs the Composer sign-in extension in this browser:
+  <a href="https://github.com/amodelaweb/composer-relay#install" target="_blank" rel="noopener">install it</a>, then reload this page.</p>
+<button id="send" disabled>Send</button>
+<p id="status"></p>
+<script type="application/json" id="request">{{REQUEST}}</script>
+<script>
+  const request = JSON.parse(document.getElementById("request").textContent);
+  const send = document.getElementById("send");
+  const status = document.getElementById("status");
+  const say = (text, cls) => { status.textContent = text; status.className = cls || ""; };
+  const post = (type) => window.postMessage({ composer: "relay-page", type, request }, location.origin);
+
+  window.addEventListener("message", async (e) => {
+    if (e.source !== window || e.origin !== location.origin || !e.data || e.data.composer !== "relay-extension") return;
+    const m = e.data;
+    if (m.type === "ready") {
+      document.getElementById("missing").style.display = "none";
+      send.disabled = false;
+    } else if (m.type === "error") {
+      say(m.message, "err");
+      send.disabled = false;
+    } else if (m.type === "captured" && m.id === request.id) {
+      say("Sending to Composer…");
+      const res = await fetch("submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ secrets: m.secrets }),
+      });
+      if (res.ok) {
+        say("Signed in. You can close this tab; the admin page updates by itself.", "ok");
+      } else {
+        const body = await res.json().catch(() => ({}));
+        say(body.error || `Composer answered ${res.status}`, "err");
+        send.disabled = false;
+      }
+    }
+  });
+
+  send.onclick = () => { send.disabled = true; say("Reading the session…"); post("send"); };
+  // The extension reads the request above when it loads, and answers "ready".
+  setTimeout(() => { if (send.disabled && !status.textContent) document.getElementById("missing").style.display = "block"; }, 1500);
+</script>
+</body>
+</html>

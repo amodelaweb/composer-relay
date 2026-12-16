@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Composer sign-in",
+  "version": "0.1.0",
+  "description": "Hands a site's session from your own browser to your Composer, when you press Send on its sign-in page.",
+  "permissions": ["cookies", "webRequest", "scripting", "storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["capture.js", "background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*/admin/signin/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": { "id": "composer-signin@amodelaweb.github.io", "strict_min_version": "121.0" }
+  }
+}
